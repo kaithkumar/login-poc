@@ -177,7 +177,7 @@ function saveResearchLog(attempts) {
 const observedText = (observations) => observations.map((o) => o.text).join('\n\n');
 
 function madeResearchProgress(observations) {
-    return observations.some((o) => /^Blocked:|^Error:/i.test(o.text.trim()));
+  return observations.some((o) => !/^(?:Blocked|Error):/i.test(o.text.trim()));
 }
 
 function looksLikeLeakedToolCalls(text){

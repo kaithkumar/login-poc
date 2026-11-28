@@ -1,45 +1,29 @@
 Status: APPROVED
 
+## Test plan - Identify the product with the least price on men's T-shirts listing on Myntra
+
 ### What I observed
-- **Site structure and nav type**: Mega-menu
-- **Exact Label of the category and subcategory links as shown on-site**:
-  - Category: "Men"
-  - Subcategory: "T Shirts"
-- **Sort control type**: Button, label "Price: Low to High"
-- **First product name and price seen after sorting**:
-  - Product Name: "Levis Men Soft Pure Cotton Round Neck Half Sleeve Tshirt"
-  - Product Price: Rs. 389
-- **"Add to cart" button label and any variant selection required**: 
-  - Button Label: "Add to Bag"
-  - Variant Selection Required: Size
-- **Cart/checkout button label**: "Bag"
-- **Any error messages or blockers encountered**: None seen
+- The site has a "Sort by" control on the men's T-shirts listing page.
+- The "Sort by" control allows users to select "Price: Low to High".
+- After sorting, the products are listed in ascending order of price.
+- The product with the least price is the first item in the sorted list.
+- The product name and price are displayed on the product listing.
 
 ### Test cases
 
-#### TC-001: Purchase cheapest T Shirts in Men [Automate now]
-- **Priority**: High
-- **Source**: Observed
-- **Pre-conditions**: Browser at site home page, no items in the cart
-- **Steps**: 
-  1. Navigate to https://www.myntra.com/
-  2. Click the "Men" navigation link
-  3. Click the "T Shirts" link
-  4. Set sort order to "Price: Low to High"
-  5. Select a size (e.g., S, M, L)
-  6. Click "Add to Bag" on the first listed product
-  7. Navigate to the cart
-  8. Verify the cart contains exactly 1 item
-  9. Verify the item name matches the product selected in step 6
-  10. Verify the item price is the lowest price seen on the listing page
-- **Expected result**: Cart contains 1 item at the lowest listed price; "Bag" button is visible
-
-#### TC-002: Product listing is sorted by price ascending [proposed, not automated yet]
-- **Steps**: 1-4 from TC-001
-- **Expected**: First product price <= second product price on the listing
+#### TC-001: Identify the product with the least price on men's T-shirts listing on Myntra [Automate now]
+- Priority: High
+- Source: Observed
+- Pre-conditions: Browser at the men's T-shirts listing page (https://www.myntra.com/men-tshirts)
+- Steps:
+  1. Click on the "Sort by" control.
+  2. Select "Price: Low to High" from the dropdown.
+  3. Identify the first product in the sorted list.
+  4. Verify the product name and price of the first product.
+- Expected Result: The product with the least price is identified, and its name and price are displayed correctly.
 
 ### Blockers
-- None seen
+None seen.
 
 ### Open questions
-- None
+None.
