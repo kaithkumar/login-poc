@@ -35,12 +35,10 @@ Every locator must be single Javascript expression starting with `page.`:
 
 # WHAT NEVER TO CHANGE
 
-If the failure is caused by any of the following, return the current steps UNCHANGED and explain why:
-- CAPTCHA or bot-check page
-- Mandatory login wall (site requires account or browse or add to cart)
-- Out-of-stock product (no "Add to cart" button for any item)
-- Wrong or missing test data
-- Network / timeout unrelated to a locator
+- Do not remove or weaken any `verify_text` or `verify_visible` steps- these prove the task's expected outcome.
+- Do not change `checkUrlNot` or `cartConfirmText` (if present) unless the inspector explicitly found different values.
+- Do not change the steps that are not related to the failure
+- Do not add extra steps
 
 ---
 

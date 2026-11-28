@@ -35,7 +35,7 @@ const STEP_SCHEMA = {
    checkoutUrlNot: { type: 'string' },
    cardConfirmText: { type: 'string' }, 
   },
-  required: ['task', 'steps', 'checkoutUrlNot', 'cardConfirmText'],
+  required: ['task', 'steps'],
 };
 
 function parseSteps(raw){
@@ -54,10 +54,11 @@ function parseSteps(raw){
         problems.push('task must be a non empty string.');
     }
 
-    const urlNot = obj.checkoutUrlNot;
-    if (typeof urlNot !== 'string' || !/^[A-Za-z0-9|.\-_ ]{1,80}$/.test(urlNot)) {
+    const urlNot = obj.checkoutUrlNot ?? '';
+    if (typeof urlNot !== 'string' || urlNot.length > 0 && !/^[A-Za-z0-9|.\-_]{1,80}$/.test(urlNot)) {
         problems.push('checkoutUrlNot may only contain letters, digits and | . - and be 1-80 characters.');
     }
+    const cardConfirmText = obj.cardConfirmText ?? '';
     if (typeof obj.cardConfirmText !== 'string' || obj.cardConfirmText.length > 80 ) {
         problems.push('cardConfirmText may only contain up to 80 characters.');
     }
@@ -124,8 +125,8 @@ function parseSteps(raw){
             locator: (s.locator || '').trim(),
             value: (s.value || '').trim(),
         })),
-        checkoutUrlNot: obj.checkoutUrlNot.trim(),
-        cardConfirmText: obj.cardConfirmText.trim(),
+        checkoutUrlNot: urlNot.trim(),
+        cardConfirmText: cardConfirmText.trim(),
     };
 
 }
