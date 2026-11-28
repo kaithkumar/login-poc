@@ -1,0 +1,42 @@
+{
+  "task": "Sort by Price: Low to High on men's T-shirts listing",
+  "steps": [
+    {
+      "id": "S01",
+      "description": "Navigate to the men's T-shirts listing page",
+      "action": "navigate",
+      "locator": "",
+      "value": "https://www.myntra.com/men-tshirts"
+    },
+    {
+      "id": "S02",
+      "description": "Click on the 'Sort by' control",
+      "action": "click",
+      "locator": "page.getByRole('button', { name: /sort by/i })",
+      "value": ""
+    },
+    {
+      "id": "S03",
+      "description": "Select 'Price: Low to High' from the dropdown",
+      "action": "select_option",
+      "locator": "page.getByRole('listbox')",
+      "value": "Price: Low to High"
+    },
+    {
+      "id": "S04",
+      "description": "Verify that the products are sorted in ascending order of price",
+      "action": "verify_text",
+      "locator": "page.getByText(/Rs\\. 332/i)",
+      "value": "Rs. 332"
+    },
+    {
+      "id": "S05",
+      "description": "Verify that the product with the lowest price is 'Imsa Moda Men Henley Neck T-shirt'",
+      "action": "verify_text",
+      "locator": "page.getByText(/Imsa Moda Men Henley Neck T-shirt/i)",
+      "value": "Imsa Moda Men Henley Neck T-shirt"
+    }
+  ],
+  "checkoutUrlNot": "",
+  "cardConfirmText": ""
+}

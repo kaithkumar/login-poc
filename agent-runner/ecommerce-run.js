@@ -2,7 +2,7 @@ const { spawnSync } = require('node:child_process');
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { createInterface } = require('node:readline/promises');
 const { chat, MODEL } = require('./ollama');
-const { stepsSchema, parseSteps } = require('./steps-schema');
+const { STEP_SCHEMA: stepsSchema, parseSteps } = require('./steps-schema');
 const { startBrowser } = require('./browser');
 const { exploreWithTools, latestPageStates } = require('./agent');
 
@@ -39,7 +39,7 @@ if (!task) {
 const PLAN = 'specs/ecommerce.plan.md';
 const STEPS_JSON = 'pages/generated/ecommerce-steps.json';
 const PAGE_FILE = 'pages/generated/EcommercePage.js';
-const SPECS_FILE = 'tests/generated/ecommerce.spec.js';
+const SPEC_FILE = 'tests/generated/ecommerce.spec.js';
 const DRAFT='Status: DRAFT - awaiting human approval';
 const APPROVED= 'Status: APPROVED';
 const MAX_HEAL = 3;
@@ -265,7 +265,7 @@ async function askForSteps(system, user)  {
             );
         }
     }
-    throw new Error(`The model did not return valid steps after 3 tries:\n{lastError}`)
+    throw new Error(`The model did not return valid steps after 3 tries:\n${lastError}`)
 }
 
 
