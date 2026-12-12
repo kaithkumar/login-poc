@@ -96,6 +96,27 @@ Settings (environment variables): `OLLAMA_MODEL` (default `qwen3:8b`), `OLLAMA_H
 `http://localhost:11434`), `OLLAMA_NUM_CTX` (default 16384), `MAX_STEPS` (research tool calls, default 20),
 `HEADLESS=1` to hide the browser, `MCP_BROWSER`, `PW_EXECUTABLE_PATH`, `MCP_NO_SANDBOX=1` (Linux containers only).
 
+### Using Anthropic Claude instead of Ollama
+
+Set `MODEL_PROVIDER=anthropic` to route the planner, generator, and healer through the Anthropic
+Messages API. Use `KEY` and `WS` exactly as in the API curl example, or use the standard
+`ANTHROPIC_API_KEY` and `ANTHROPIC_WORKSPACE_ID` names.
+
+```bash
+export MODEL_PROVIDER=anthropic
+export KEY='...'
+export WS='...'
+export ANTHROPIC_MODEL='claude-haiku-5-5'
+
+npm run agent:ecommerce -- \
+  --url https://www.example.com \
+  --task "MEN > t-shirt, lowest price"
+```
+
+The runner prints input, output, cache token counts and cumulative API usage after every cloud
+model call. The Messages API does not return a workspace credit balance or a credit-cost delta,
+so that value is not inferred or guessed.
+
 Why the model fills templates instead of writing free code: an 8B model is far more reliable
 answering a small, schema-checked JSON than writing a whole test file. The templates are what the
 Centre of Excellence will replace later. If the model gets lost while browsing, lower `MAX_STEPS` or

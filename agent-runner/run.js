@@ -29,7 +29,7 @@ const PAGE_FILE = 'pages/generated/LoginPage.js';
 const SPEC_FILE = 'tests/generated/login.spec.js';
 const DRAFT = 'Status: DRAFT - awaiting human approval';
 const APPROVED = 'Status: APPROVED';
-const MAX_HEAL = 3;
+const MAX_HEAL = 0;
 const BLOCKER_RE =
   /captcha|verification code|one[- ]time|\botp\b|unusual activity|not a robot|robot check|puzzle/i;
 
@@ -48,7 +48,7 @@ function redact(text) {
 
 // ---------------------------------------------------------------- research (model + Playwright MCP)
 
-const MAX_RESEARCH_STEPS = Number(process.env.MAX_STEPS || 20);
+const MAX_RESEARCH_STEPS = Number(process.env.MAX_STEPS || 40);
 
 /** Run one tool-using agent session in a fresh browser. */
 async function browse(agent, maxSteps, hint = '') {

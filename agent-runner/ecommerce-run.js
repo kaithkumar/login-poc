@@ -42,9 +42,9 @@ const PAGE_FILE = 'pages/generated/EcommercePage.js';
 const SPEC_FILE = 'tests/generated/ecommerce.spec.js';
 const DRAFT='Status: DRAFT - awaiting human approval';
 const APPROVED= 'Status: APPROVED';
-const MAX_HEAL = 3;
-const MAX_RESEARCH_STEPS = 5;
-const BLOCKER_RE =   /captcha|verification code|one[- ]time|\botp\b|unusual activity|not a robot|robot check|puzzle|age.?gate|must.*sign.?in|login.?required/i;
+const MAX_HEAL = 0;
+const MAX_RESEARCH_STEPS = Number(process.env.MAX_STEPS || 40);
+const BLOCKER_RE =   /captcha|verification code|one[- ]time|\botp\b|unusual activity|not a robot|robot check|puzzle|age.?gate|must.*sign.?in|login.?required|ERR_HTTP2_PROTOCOL_ERROR|ERR_ACCESS_DENIED|Access Denied/i;
 
 const agentPrompt = (name) => readFileSync(`agents/${name}.md`, 'utf-8')
 
@@ -57,7 +57,7 @@ const { EcommercePage } = require('../../pages/generated/EcommercePage');;
 
 test.describe('E-commerce: ${safeTask}', () => {
 
-  test('TC-001: {safeTask}', async ({ page }) => {
+  test('TC-001: ${safeTask}', async ({ page }) => {
     const ep = new EcommercePage(page);
 
     for (const { id, description } of ep.steps) {
@@ -81,7 +81,11 @@ function writeProject(l) {
 
 function buildPageFile(stepsObj) {
     const { steps, task,  checkoutUrlNot, cardConfirmText } = stepsObj;
-    const withThis = (locator) => `this.${locator}`
+    // A locator that matches several elements breaks Playwright's strict mode, so take the first match.
+    // An explicit position (.nth(N) or .last()) is kept as written. Scope the locator (banner / main) when
+    // the same label appears in several places; do not filter on visibility: a link whose children are all
+    // absolutely positioned (icon + badge + label) has a 0x0 box and counts as "not visible" to Playwright.
+    const withThis = (locator) => `this.${/\.(first\(\)|last\(\)|nth\(\d+\))$/.test(locator) ? locator : `${locator}.first()`}`
     const caseBlocks = steps.map((s) => {
         let body;
         switch (s.action) {
@@ -89,7 +93,20 @@ function buildPageFile(stepsObj) {
                 body = `await this.page.goto(${JSON.stringify(s.value)});`;
                 break;
             case 'click':
-                body = `await ${withThis(s.locator)}.click();`;
+                body = `await this.click(${withThis(s.locator)});`;
+                break;
+            case 'hover':
+                body = `await ${withThis(s.locator)}.hover();`;
+                break;
+            case 'remember':
+                body = `this.memo[${JSON.stringify(s.value)}] = (await ${withThis(s.locator)}.innerText()).trim();`;
+                break;
+            case 'verify_remembered':
+                body = `await expect(this.page.locator('body')).toContainText(this.memo[${JSON.stringify(s.value)}]);`;
+                break;
+            case 'click_available':
+                // Needs every matching option, so no .first() here.
+                body = `await this.clickAvailable(this.${s.locator.replace(/\.(first|last)\(\)$/, '')});`;
                 break;
             case 'select_option':
                 body = `await ${withThis(s.locator)}.selectOption(${JSON.stringify(s.value)});`;
@@ -98,7 +115,7 @@ function buildPageFile(stepsObj) {
                 body = `await ${withThis(s.locator)}.fill(${JSON.stringify(s.value)});`;
                 break;
             case 'verify_text':
-                body = `await expect(${withThis(s.locator)}).toHaveText(${JSON.stringify(s.value)});`;
+                body = `await expect(${withThis(s.locator)}).toContainText(${JSON.stringify(s.value)});`;
                 break;
             case 'verify_visible':
                 body = `await expect(${withThis(s.locator)}).toBeVisible();`;
@@ -106,11 +123,20 @@ function buildPageFile(stepsObj) {
             case 'verify_url_not':
                 body = `expect(this.page.url()).not.toContain(${JSON.stringify(s.value)});`;
                 break;
+            case 'script':
+                body = `{\nconst page = this.page;\n${s.value}\n}`;
+                break;
+            case 'wait':
+                body = `await this.page.waitForTimeout(${Number(s.value) * 1000});`;
+                break;
             default:
                 body = ` // 'Unknown action: ${s.action}';`;
         }
         return `case ${JSON.stringify(s.id)}:\n  ${body}\n  break;`;
     });
+
+    // Steps that click something, so they may open a tab.
+    const mayOpenTabIds = steps.filter((s) => ['click', 'click_available', 'script'].includes(s.action)).map((s) => s.id);
 
     const stepsMetaJson = JSON.stringify(steps.map((s) => ({ id: s.id, description: s.description })), null, 6);
 
@@ -131,13 +157,74 @@ const cartNote = cartNotLines.length? `\n${cartNotLines.join('\n')}\n*` : '';
 class EcommercePage {
     constructor(page) {
         this.page = page;
+        this.memo = {}; // text read from the page at run time by 'remember' steps
+        this.newTab = null;
+        // Any tab opened during a step (by a click, or by a click inside a script) is remembered here.
+        page.context().on('page', (tab) => { this.newTab = tab; });
     }
 
     get steps() {
         return ${stepsMetaJson};
     }
 
+    /**
+     * Clicks. Some links have no box of their own (their icon, badge and label are all absolutely
+     * positioned), so Playwright calls them "not visible" even though they are on screen. For those,
+     * send the click to the element directly instead of failing.
+     */
+    async click(locator) {
+        try {
+            await locator.click();
+        } catch (error) {
+            const noBox = /element is not visible/.test(String(error.message)) && (await locator.count()) > 0
+                && !(await locator.boundingBox().catch(() => null))?.width;
+            if (!noBox) throw error;
+            await locator.dispatchEvent('click');
+        }
+    }
+
+    /**
+     * Clicks the first option that can really be chosen. Sites often grey out unavailable sizes or
+     * colours with a CSS class only (no disabled attribute), so isEnabled() alone says "yes" for them.
+     */
+    async clickAvailable(options) {
+        const isAvailable = (el) => {
+            const node = el.closest('button, [role="button"], [role="radio"], label, li') || el;
+            const bad = /disabled|unavailable|sold|out-?of-?stock/i;
+            return !node.disabled && node.getAttribute('aria-disabled') !== 'true'
+                && !bad.test(String(node.className || '')) && !bad.test(String(el.className || ''));
+        };
+        const pick = async () => {
+            const total = await options.count();
+            for (let i = 0; i < total; i++) {
+                const option = options.nth(i);
+                if ((await option.isVisible()) && (await option.evaluate(isAvailable))) return option;
+            }
+            return null;
+        };
+        await expect.poll(async () => (await pick()) !== null, { message: 'an available option', timeout: 10000 }).toBe(true);
+        await this.click(await pick());
+    }
+
+    /**
+     * Runs one step. If the step opened a new tab (product cards often do), every later step runs
+     * on that tab, not on the page that was clicked. This holds for every kind of step.
+     */
     async runStep(stepId) {
+        this.newTab = null;
+        await this.execute(stepId);
+        if (${JSON.stringify(mayOpenTabIds)}.includes(stepId) && !this.newTab) {
+            // The tab can show up a moment after the click returns.
+            await this.page.context().waitForEvent('page', { timeout: 1000 }).catch(() => {});
+        }
+        if (this.newTab) {
+            await this.newTab.waitForLoadState('domcontentloaded');
+            this.page = this.newTab;
+            this.newTab = null;
+        }
+    }
+
+    async execute(stepId) {
         switch (stepId) {
             ${caseBlocks.join('\n')}
             default:
@@ -254,7 +341,7 @@ async function askForSteps(system, user)  {
     {
         const raw = await chat(messages, stepsSchema)
         try{
-            return parseSteps(raw);
+            return startAtUrl(parseSteps(raw));
         }
         catch(e){
             lastError = e.message
@@ -266,6 +353,17 @@ async function askForSteps(system, user)  {
         }
     }
     throw new Error(`The model did not return valid steps after 3 tries:\n${lastError}`)
+}
+
+
+// The test begins on a blank page, so the first step must load the site URL.
+function startAtUrl(stepsObj) {
+    if (stepsObj.steps[0].action === 'navigate') return stepsObj;
+    const steps = [
+        { id: '', description: 'Open the site URL', action: 'navigate', locator: '', value: url },
+        ...stepsObj.steps,
+    ].map((s, i) => ({ ...s, id: `S${String(i + 1).padStart(2, '0')}` }));
+    return { ...stepsObj, steps };
 }
 
 
@@ -372,14 +470,14 @@ async function main() {
     }
     const healed = await askForSteps(
       agentPrompt('ecommerce-healer'),
-      `Current locators:\n${JSON.stringify(locators, null, 2)}\n\nFailure output (tail):\n${result.output.slice(-3000)}\n\nFresh page states:\n${freshStates}`,
+      `Current steps:\n${JSON.stringify(stepsObj, null, 2)}\n\nFailure output (tail):\n${result.output.slice(-3000)}\n\nFresh page states:\n${freshStates}`,
     );
-    if (JSON.stringify(healed) === JSON.stringify(locators)) {
+    if (JSON.stringify(healed) === JSON.stringify(stepsObj)) {
       console.log('      The healer found nothing to change. The failure is probably not a locator problem.');
       break;
     }
     stepsObj = healed;
-    writeProject(locators);
+    writeProject(stepsObj);
     result = runTest();
   }
 

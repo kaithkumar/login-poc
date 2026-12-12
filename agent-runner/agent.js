@@ -44,7 +44,10 @@ function textToolCalls(content, toolNames) {
           args = {};
         }
       }
-      calls.push({ function: { name, arguments: args && typeof args === 'object' ? args : {} } });
+      calls.push({
+        id: `text-tool-${calls.length + 1}`,
+        function: { name, arguments: args && typeof args === 'object' ? args : {} },
+      });
     }
   }
   return calls;
@@ -139,7 +142,12 @@ async function exploreWithTools({ system, user, browser, maxSteps, requireSignIn
       const result = await browser.call(fn.name, args);
       if (fn.name === 'browser_navigate' && !result.startsWith('Blocked')) navigated = true;
       observations.push({ tool: fn.name, args, text: result });
-      messages.push({ role: 'tool', tool_name: fn.name, content: result });
+      messages.push({
+        role: 'tool',
+        tool_name: fn.name,
+        tool_use_id: call.id,
+        content: result,
+      });
     }
     pruneOldToolResults(messages);
   }

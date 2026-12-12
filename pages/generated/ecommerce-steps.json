@@ -1,42 +1,105 @@
 {
-  "task": "Sort by Price: Low to High on men's T-shirts listing",
+  "task": "MEN > T-shirts, sort by Price: Low to High, add the second lowest priced item to bag",
   "steps": [
     {
       "id": "S01",
-      "description": "Navigate to the men's T-shirts listing page",
+      "description": "Navigate to the Myntra home page",
       "action": "navigate",
       "locator": "",
-      "value": "https://www.myntra.com/men-tshirts"
+      "value": "https://www.myntra.com"
     },
     {
       "id": "S02",
-      "description": "Click on the 'Sort by' control",
-      "action": "click",
-      "locator": "page.getByRole('button', { name: /sort by/i })",
+      "description": "Hover the Men link in the top navigation to reveal the T-Shirts link",
+      "action": "hover",
+      "locator": "page.getByRole('banner').getByRole('link', { name: /^men$/i })",
       "value": ""
     },
     {
       "id": "S03",
-      "description": "Select 'Price: Low to High' from the dropdown",
-      "action": "select_option",
-      "locator": "page.getByRole('listbox')",
-      "value": "Price: Low to High"
+      "description": "Click the T-Shirts link revealed by the hover menu",
+      "action": "click",
+      "locator": "page.getByRole('link', { name: /^t-shirts$/i })",
+      "value": ""
     },
     {
       "id": "S04",
-      "description": "Verify that the products are sorted in ascending order of price",
-      "action": "verify_text",
-      "locator": "page.getByText(/Rs\\. 332/i)",
-      "value": "Rs. 332"
+      "description": "Verify the Men T-shirts listing heading is visible",
+      "action": "verify_visible",
+      "locator": "page.getByRole('heading', { name: /men t-shirts/i })",
+      "value": ""
     },
     {
       "id": "S05",
-      "description": "Verify that the product with the lowest price is 'Imsa Moda Men Henley Neck T-shirt'",
+      "description": "Hover the Sort by control to reveal the sort options",
+      "action": "hover",
+      "locator": "page.getByText(/^Sort by/i)",
+      "value": ""
+    },
+    {
+      "id": "S06",
+      "description": "Click Price: Low to High",
+      "action": "click",
+      "locator": "page.getByText(/^Price: Low to High$/i)",
+      "value": ""
+    },
+    {
+      "id": "S07",
+      "description": "Wait for the price-ascending sort to apply",
+      "action": "wait",
+      "locator": "",
+      "value": "3"
+    },
+    {
+      "id": "S08",
+      "description": "Read the first two product prices and confirm the listing is sorted ascending",
+      "action": "script",
+      "locator": "",
+      "value": "const cards = page.getByRole('link', { name: /Rs\\. ?\\d+/ })\nawait expect(cards.nth(1)).toBeVisible()\nconst texts = await cards.allInnerTexts()\nconst prices = texts.slice(0, 2).map((t) => Number((t.match(/Rs\\. ?([\\d,]+)/) || [])[1]?.replace(/,/g, '')))\nexpect(prices.length).toBe(2)\nexpect(prices[0]).toBeLessThanOrEqual(prices[1])"
+    },
+    {
+      "id": "S09",
+      "description": "Click the second product card (second lowest priced); the product opens in a new tab",
+      "action": "click",
+      "locator": "page.getByRole('link', { name: /Rs\\. ?\\d+/ }).nth(1)",
+      "value": ""
+    },
+    {
+      "id": "S10",
+      "description": "Verify the product page shows the SELECT SIZE section",
+      "action": "verify_visible",
+      "locator": "page.getByRole('heading', { name: /select size/i })",
+      "value": ""
+    },
+    {
+      "id": "S11",
+      "description": "Click size M under SELECT SIZE (size S fails with 'Please select a size')",
+      "action": "click",
+      "locator": "page.getByRole('button', { name: /^M/ })",
+      "value": ""
+    },
+    {
+      "id": "S12",
+      "description": "Click ADD TO BAG",
+      "action": "click",
+      "locator": "page.getByText(/^add to bag$/i)",
+      "value": ""
+    },
+    {
+      "id": "S13",
+      "description": "Verify the GO TO BAG button appears after adding the item",
+      "action": "verify_visible",
+      "locator": "page.getByRole('link', { name: /go to bag/i })",
+      "value": ""
+    },
+    {
+      "id": "S14",
+      "description": "Verify the header bag count shows 1",
       "action": "verify_text",
-      "locator": "page.getByText(/Imsa Moda Men Henley Neck T-shirt/i)",
-      "value": "Imsa Moda Men Henley Neck T-shirt"
+      "locator": "page.getByRole('banner').getByRole('link', { name: /bag/i })",
+      "value": "1"
     }
   ],
-  "checkoutUrlNot": "",
-  "cardConfirmText": ""
+  "checkoutUrlNot": "cart|checkout|basket|bag",
+  "cardConfirmText": "GO TO BAG"
 }
