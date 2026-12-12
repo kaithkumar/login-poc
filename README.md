@@ -57,9 +57,13 @@ planner has to guess.
    templates: `pages/generated/ecommerce-steps.json`, `pages/generated/EcommercePage.js`,
    `tests/generated/ecommerce.spec.js`. A rejected answer goes back to the model, up to 3 tries.
    If the first step is not a `navigate`, the runner adds one (the test starts on a blank page).
-4. **Run and heal.** The test runs. On failure the Inspector (`agents/ecommerce-inspector.md`) looks at the site
-   again and the Healer (`agents/ecommerce-healer.md`) returns corrected steps. Up to 3 attempts.
-   A CAPTCHA, access-denied page or `ERR_HTTP2_PROTOCOL_ERROR` stops the loop: those are not locator problems.
+4. **Run (the healer is disabled for now).** The test runs once and the result is printed. The Inspector
+   (`agents/ecommerce-inspector.md`) and Healer (`agents/ecommerce-healer.md`) prompts and code are still in the
+   repo, but `MAX_HEAL` in `agent-runner/ecommerce-run.js` is set to 0, so a failing test is not repaired
+   automatically. Fix the step by hand in `pages/generated/EcommercePage.js` (the test runs from this file),
+   or rerun the agent, which regenerates all the generated files and overwrites hand edits. To turn the healer back on, set `MAX_HEAL` to 3: on failure the
+   Inspector looks at the site again and the Healer returns corrected steps, up to that many attempts. A CAPTCHA,
+   access-denied page or `ERR_HTTP2_PROTOCOL_ERROR` stops the loop either way.
 
 ## What the research browser does for the model (`agent-runner/browser.js`)
 
@@ -160,12 +164,12 @@ call. The API does not return a credit balance, so none is shown.
 
 | Path | Purpose |
 | --- | --- |
-| `agent-runner/ecommerce-run.js` | The pipeline: research, approval, generation, run and heal; the page and spec templates |
+| `agent-runner/ecommerce-run.js` | The pipeline: research, approval, generation, run (healing is disabled); the page and spec templates |
 | `agent-runner/agent.js` | The tool-calling loop |
 | `agent-runner/browser.js` | Playwright MCP wrapper, safety rules, settling, hover and tab handling |
 | `agent-runner/steps-schema.js` | Allowed step actions and strict validation |
 | `agent-runner/ollama.js` | Model calls for Ollama and Anthropic |
-| `agents/ecommerce-*.md` | Planner, inspector, generator and healer prompts |
+| `agents/ecommerce-*.md` | Planner, generator, inspector and healer prompts (inspector and healer are used only when `MAX_HEAL` is above 0) |
 | `pages/generated/`, `tests/generated/` | Generated page object, steps JSON and spec (rewritten on every run) |
 | `specs/` | Plan (`ecommerce.plan.md`) and research log (`ecommerce-research-log.md`) |
 | `playwright.config.js` | Browser, timeouts and artifacts |
@@ -186,7 +190,7 @@ call. The API does not return a credit balance, so none is shown.
 ## Known limits
 
 - The plan is written by a model from what it saw once. Always read it before approving.
-- Retail sites change their markup. Locators are healed automatically up to 3 times, not guaranteed.
+- Retail sites change their markup. The healer is disabled (`MAX_HEAL = 0`), so a locator that stops matching needs a manual fix or a rerun.
 - Large retail sites may show a CAPTCHA, a one-time code or a "suspicious activity" page. The run stops instead
   of trying to get past it.
 - Check the site's terms before automating against production, and never use a personal account.
