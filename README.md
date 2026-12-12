@@ -147,6 +147,8 @@ Environment variables:
 | `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Model for the Anthropic provider |
 | `KEY`, `WS` / `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID` | none | API key and workspace id |
 | `ANTHROPIC_MAX_TOKENS` | 8192 | Output token cap per model call |
+| `ANTHROPIC_INPUT_USD_PER_MTOK` | 0.10 | Price in USD per million input tokens, used for the cost estimate |
+| `ANTHROPIC_OUTPUT_USD_PER_MTOK` | 0.50 | Price in USD per million output tokens, used for the cost estimate |
 | `ANTHROPIC_API_URL` | Messages API URL | Override the endpoint |
 | `OLLAMA_MODEL` | `qwen3:14b` | Ollama model |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama address |
@@ -157,8 +159,9 @@ Environment variables:
 | `MCP_NO_SANDBOX=1` | off | Linux containers only |
 | `PW_CONFIG` | `playwright.config.js` | Playwright config used when the runner runs the test |
 
-With the Anthropic provider the runner prints input and output token counts and cumulative usage after every
-call. The API does not return a credit balance, so none is shown.
+With the Anthropic provider the runner prints input and output token counts, cumulative usage and the cost so far after
+every call, and a total (tokens and cost) when the run ends, even if it fails. The cost is estimated from the two
+prices above; cache read and write tokens are not priced. The API does not return a credit balance, so none is shown.
 
 ## Layout
 

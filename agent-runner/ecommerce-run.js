@@ -1,7 +1,7 @@
 const { spawnSync } = require('node:child_process');
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const { createInterface } = require('node:readline/promises');
-const { chat, MODEL } = require('./ollama');
+const { chat, MODEL, printTotalUsage } = require('./ollama');
 const { STEP_SCHEMA: stepsSchema, parseSteps } = require('./steps-schema');
 const { startBrowser } = require('./browser');
 const { exploreWithTools, latestPageStates } = require('./agent');
@@ -484,6 +484,7 @@ async function main() {
 
   console.log(result.ok ? '\nPASSED: TC-001 signs in successfully.' : `\nFAILED. Last output:\n${result.output.slice(-1500)}`);
   process.exitCode = result.ok ? 0 : 1;
+  printTotalUsage();
 }
 
 function extractFailingStepHint(output, stepsObj){
@@ -505,5 +506,6 @@ function extractFailingStepHint(output, stepsObj){
 
 main().catch((e) => {
     console.error(`\nError: ${e.message}`);
+    printTotalUsage();
     process.exit(1);
 })

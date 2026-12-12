@@ -8,6 +8,11 @@ const ANTHROPIC_MODEL = process.env.ANTHROPIC_MODEL || 'claude-haiku-5-5';
 const ANTHROPIC_KEY = process.env.KEY || process.env.ANTHROPIC_API_KEY;
 const ANTHROPIC_WORKSPACE = process.env.WS || process.env.ANTHROPIC_WORKSPACE_ID;
 const USE_ANTHROPIC = process.env.MODEL_PROVIDER === 'anthropic';
+// Price in USD per million tokens. Cache read/write tokens are not priced here (only input and output are).
+const INPUT_USD_PER_MTOK = Number(process.env.ANTHROPIC_INPUT_USD_PER_MTOK || 0.1);
+const OUTPUT_USD_PER_MTOK = Number(process.env.ANTHROPIC_OUTPUT_USD_PER_MTOK || 0.5);
+const costUsd = (input, output) => (input * INPUT_USD_PER_MTOK + output * OUTPUT_USD_PER_MTOK) / 1_000_000;
+const usd = (n) => `$${n.toFixed(6)}`;
 
 let usage = {
   apiCalls: 0,
@@ -33,7 +38,23 @@ const printUsage = (data) => {
     `      [Anthropic usage] this call: ${input} input + ${output} output tokens` +
     `; cumulative: ${usage.inputTokens} input + ${usage.outputTokens} output` +
     ` (${usage.cacheReadTokens} cache read, ${usage.cacheWriteTokens} cache write, ${usage.apiCalls} API calls)` +
+    `; cost so far: ${usd(costUsd(usage.inputTokens, usage.outputTokens))}` +
     '; workspace credits: provider-reported workspace credit total not returned by Messages API',
+  );
+};
+
+/** Final summary of every Anthropic call made in this run. Prints nothing for Ollama or when no call was made. */
+const printTotalUsage = () => {
+  if (!USE_ANTHROPIC || usage.apiCalls === 0) return;
+  console.log(
+    `\n[Anthropic usage - total] model ${ANTHROPIC_MODEL}, ${usage.apiCalls} API calls\n` +
+    `      input tokens : ${usage.inputTokens}\n` +
+    `      output tokens: ${usage.outputTokens}\n` +
+    `      total tokens : ${usage.inputTokens + usage.outputTokens}\n` +
+    `      cache read   : ${usage.cacheReadTokens}, cache write: ${usage.cacheWriteTokens}\n` +
+    `      input cost   : ${usd((usage.inputTokens * INPUT_USD_PER_MTOK) / 1_000_000)} (${INPUT_USD_PER_MTOK} USD per million input tokens)\n` +
+    `      output cost  : ${usd((usage.outputTokens * OUTPUT_USD_PER_MTOK) / 1_000_000)} (${OUTPUT_USD_PER_MTOK} USD per million output tokens)\n` +
+    `      total cost   : ${usd(costUsd(usage.inputTokens, usage.outputTokens))}`,
   );
 };
 
@@ -212,4 +233,4 @@ async function chat(messages, schema) {
 
 const ACTIVE_MODEL = USE_ANTHROPIC ? ANTHROPIC_MODEL : MODEL;
 
-module.exports = { chat, chatMessage, MODEL: ACTIVE_MODEL };
+module.exports = { chat, chatMessage, printTotalUsage, MODEL: ACTIVE_MODEL };
