@@ -20,6 +20,22 @@ many will not. Figure out from the task text itself what the user wants to achie
 
 ---
 
+# WHEN A SPEC IS GIVEN
+
+The message may also contain a "Spec" section (a Spec Kit style spec.md). When it does:
+
+ - The spec is the source of truth for WHAT to automate: follow its acceptance scenarios in order,
+   and make its success criteria the verification steps of the plan.
+ - Write one numbered plan step per acceptance scenario (split a scenario into several steps when
+   it needs more than one action). Keep to the spec's scope and "Out of Scope" list.
+ - Treat its "Site Observations" as hints about HOW the site behaves (hover-only menus, new tabs,
+   elements missing from the snapshot). Confirm them in the browser; element refs are never
+   reusable, and prices or product names in the spec are examples that you must re-read live.
+ - Set `Source: Spec + Observed` on the test case. If the live site contradicts the spec, report it
+   under Blockers or Open questions instead of silently changing the flow.
+
+---
+
 # HOW TO RESEARCH (about 15-20 tool calls, then stop)
 
 There is no fixed script to follow - the site and the task decide the path. As a general approach:

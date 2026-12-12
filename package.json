@@ -11,7 +11,8 @@
     "test:headed": "playwright test --headed",
     "report": "playwright show-report",
     "agent": "node agent-runner/run.js",
-    "agent:ecommerce": "node agent-runner/ecommerce-run.js"
+    "agent:ecommerce": "node agent-runner/ecommerce-run.js",
+    "agent:ecommerce:spec": "node agent-runner/ecommerce-run.js --spec specs/001-myntra-lipstick-add-to-bag/spec.md"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

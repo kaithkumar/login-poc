@@ -10,11 +10,15 @@ function parseArgs(argv) {
     const args = {};
     for (let i=0; i<argv.length; i++) {
         if (argv[i] === "--url" && argv[i+1]) {
-            args.url = argv[i+1];
+            args.url = argv[++i];
             continue;
         }
         if (argv[i] === "--task" && argv[i+1]) {
-            args.task = argv[i+1];
+            args.task = argv[++i];
+            continue;
+        }
+        if (argv[i] === "--spec" && argv[i+1]) {
+            args.spec = argv[++i];
             continue;
         }
         if(!argv[i].startsWith("--") && !args.url) {
@@ -24,15 +28,44 @@ function parseArgs(argv) {
     return args;
 }
 
-const { url, task } = parseArgs(process.argv.slice(2));
+/**
+ * Reads a Spec Kit style spec.md. The site URL comes from its "**Site**:" line and the task from
+ * its "**Input**:" line; the whole file is also handed to the planner as the source of truth.
+ */
+function loadSpec(path) {
+    let text;
+    try {
+        text = readFileSync(path, 'utf-8');
+    } catch (e) {
+        console.error(`Cannot read spec file ${path}: ${e.message}`);
+        process.exit(1);
+    }
+    const site = text.match(/\*\*Site\*\*:\s*(https?:\/\/\S+)/i);
+    const input = text.match(/\*\*Input\*\*:\s*(.+)$/im);
+    return {
+        text,
+        url: site && site[1],
+        task: input && input[1].trim().replace(/^["“]|["”]$/g, ''),
+    };
+}
 
-if (!url) {
-    console.error('Usage: node ecommerce-run.js <url> --task "<category> <subcategory> <price rule> <product> <checkout>"');
+const cli = parseArgs(process.argv.slice(2));
+const spec = cli.spec ? loadSpec(cli.spec) : null;
+const url = cli.url || (spec && spec.url);
+const task = cli.task || (spec && spec.task);
+const specText = spec ? spec.text : '';
+
+const USAGE =
+    'Usage: node ecommerce-run.js <url> --task "<description of the flow>"\n' +
+    '       node ecommerce-run.js --spec specs/<feature>/spec.md   (--url / --task override the spec)';
+
+if (cli.spec && (!url || !task)) {
+    console.error(`${cli.spec} must contain a "**Site**: <url>" line and a "**Input**: <task>" line (or pass --url / --task).\n${USAGE}`);
     process.exit(1);
 }
 
-if (!task) {
-    console.error('Usage: node ecommerce-run.js <url> --task "<category> <subcategory> <price rule> <product> <checkout>"');
+if (!url || !task) {
+    console.error(USAGE);
     process.exit(1);
 }
 
@@ -241,7 +274,9 @@ async function browse(agent, maxSteps, hint='') {
     try {
         return await exploreWithTools({
             system: agentPrompt(agent),
-            user: `Site URL: ${url}\nTask: ${task}\n${ hint ? `Hint: ${hint}\n` : '' }`,
+            user: `Site URL: ${url}\nTask: ${task}\n` +
+                (specText ? `\nSpec (source of truth for the flow and its acceptance criteria):\n\n${specText}\n` : '') +
+                (hint ? `Hint: ${hint}\n` : ''),
             browser,
             maxSteps,
             requireSignInForm: false,

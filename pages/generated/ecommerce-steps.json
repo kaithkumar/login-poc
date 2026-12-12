@@ -1,91 +1,126 @@
 {
-  "task": "Lipstick under Beauty, sorted by price low to high, add the second-lowest-priced item to bag",
+  "task": "MEN > t-shirt, lowest price",
   "steps": [
     {
       "id": "S01",
-      "description": "Open the Myntra home page",
+      "description": "Navigate to the Myntra home page",
       "action": "navigate",
       "locator": "",
       "value": "https://www.myntra.com"
     },
     {
       "id": "S02",
-      "description": "Open the Lipsticks listing directly (the Beauty menu route to Lipstick is not confirmed in the snapshots)",
-      "action": "navigate",
-      "locator": "",
-      "value": "https://www.myntra.com/lipstick"
-    },
-    {
-      "id": "S03",
-      "description": "Hover the 'Sort by : Recommended' control so the sort options appear",
+      "description": "Hover the top-nav Beauty link to open the mega-menu",
       "action": "hover",
-      "locator": "page.getByText(/sort by/i).first()",
+      "locator": "page.getByRole('banner').getByRole('link', { name: /^beauty$/i })",
       "value": ""
     },
     {
+      "id": "S03",
+      "description": "Wait for the Beauty mega-menu to open",
+      "action": "wait",
+      "locator": "",
+      "value": "2"
+    },
+    {
       "id": "S04",
-      "description": "Click 'Price: Low to High' to sort the listing ascending",
+      "description": "Click the Lipstick link in the header mega-menu under Makeup",
       "action": "click",
-      "locator": "page.getByText(/^price: low to high$/i)",
+      "locator": "page.getByRole('banner').getByRole('link', { name: /^lipstick$/i })",
       "value": ""
     },
     {
       "id": "S05",
-      "description": "Confirm the URL contains sort=price_asc and that the first two product prices are in ascending order (the second card is the second-lowest priced)",
+      "description": "Verify the Lipstick listing page is open (URL contains /lipstick and title heading shows)",
       "action": "script",
       "locator": "",
-      "value": "await expect(page).toHaveURL(/sort=price_asc/)\nconst cards = page.getByRole('link', { name: /Rs\\. ?\\d+/ })\nawait expect(cards.nth(1)).toBeVisible()\nconst texts = (await cards.allInnerTexts()).slice(0, 5)\nconst prices = texts.map((t) => Number((t.match(/Rs\\. ?([\\d,]+)/) || [])[1]?.replace(/,/g, ''))).filter((n) => n > 0)\nexpect(prices.length).toBeGreaterThanOrEqual(2)\nexpect(prices[0]).toBeLessThanOrEqual(prices[1])"
+      "value": "await expect(page).toHaveURL(/\\/lipstick/)\nawait expect(page.getByRole('heading', { name: /^lipstick$/i })).toBeVisible()"
     },
     {
       "id": "S06",
-      "description": "Click the second product card in the sorted listing (opens the product page in a new tab)",
-      "action": "click",
-      "locator": "page.getByRole('link', { name: /Rs\\. ?\\d+/ }).nth(1)",
+      "description": "Hover the 'Sort by : Recommended' control to reveal the sort options",
+      "action": "hover",
+      "locator": "page.getByText(/Sort by/i)",
       "value": ""
     },
     {
       "id": "S07",
-      "description": "Remember the product title on the product page (second heading, after the brand heading)",
-      "action": "remember",
-      "locator": "page.getByRole('heading').nth(1)",
-      "value": "product_name"
+      "description": "Verify the 'Price: Low to High' option is visible",
+      "action": "verify_visible",
+      "locator": "page.getByText(/^Price: Low to High$/i)",
+      "value": ""
     },
     {
       "id": "S08",
-      "description": "Select the first available size option under 'SELECT SIZE' (single option, e.g. 2-3 ML)",
-      "action": "click_available",
-      "locator": "page.getByText(/^\\d+(-\\d+)? ?ML$/i)",
+      "description": "Click 'Price: Low to High'",
+      "action": "click",
+      "locator": "page.getByText(/^Price: Low to High$/i)",
       "value": ""
     },
     {
       "id": "S09",
-      "description": "Click 'ADD TO BAG'",
+      "description": "Verify the URL contains sort=price_asc",
+      "action": "script",
+      "locator": "",
+      "value": "await expect(page).toHaveURL(/sort=price_asc/)"
+    },
+    {
+      "id": "S10",
+      "description": "Verify the first product card price is less than or equal to the second card price",
+      "action": "script",
+      "locator": "",
+      "value": "const cards = page.getByRole('link', { name: /Rs\\. ?\\d+/ })\nawait expect(cards.first()).toBeVisible()\nconst texts = (await cards.allInnerTexts()).slice(0, 5)\nconst prices = texts.map((t) => Number((t.match(/Rs\\. ?([\\d,]+)/) || [])[1]?.replace(/,/g, ''))).filter((n) => n > 0)\nexpect(prices.length).toBeGreaterThanOrEqual(2)\nexpect(prices[0]).toBeLessThanOrEqual(prices[1])"
+    },
+    {
+      "id": "S11",
+      "description": "Click the first product card (opens the product page in a new tab)",
+      "action": "click",
+      "locator": "page.getByRole('link', { name: /Rs\\. ?\\d+/ }).first()",
+      "value": ""
+    },
+    {
+      "id": "S12",
+      "description": "Remember the product title heading on the product page",
+      "action": "remember",
+      "locator": "page.getByRole('heading').first()",
+      "value": "product_name"
+    },
+    {
+      "id": "S13",
+      "description": "Verify the remembered product title is shown on the product page",
+      "action": "verify_remembered",
+      "locator": "",
+      "value": "product_name"
+    },
+    {
+      "id": "S14",
+      "description": "Click the available size button under SELECT SIZE",
+      "action": "click_available",
+      "locator": "page.getByText(/^\\d+-\\d+ ML$/i)",
+      "value": ""
+    },
+    {
+      "id": "S15",
+      "description": "Click ADD TO BAG",
       "action": "click",
       "locator": "page.getByText(/^add to bag$/i)",
       "value": ""
     },
     {
-      "id": "S10",
-      "description": "Verify the 'GO TO BAG' link appears after the add",
+      "id": "S16",
+      "description": "Verify the GO TO BAG link is visible after adding the product",
       "action": "verify_visible",
-      "locator": "page.getByRole('link', { name: /go to bag/i })",
+      "locator": "page.getByRole('link', { name: /^go to bag$/i })",
       "value": ""
     },
     {
-      "id": "S11",
-      "description": "Verify the header Bag link shows the count 1",
+      "id": "S17",
+      "description": "Verify the header bag link shows the count 1",
       "action": "verify_text",
-      "locator": "page.getByRole('link', { name: /^\\d*\\s*bag$/i }).first()",
+      "locator": "page.getByRole('banner').getByRole('link', { name: /bag/i })",
       "value": "1"
-    },
-    {
-      "id": "S12",
-      "description": "Verify the product page still shows the remembered product title, confirming the added item is the one recorded from the listing",
-      "action": "verify_remembered",
-      "locator": "",
-      "value": "product_name"
     }
   ],
-  "checkoutUrlNot": "bag|cart|checkout|basket",
-  "cardConfirmText": "go to bag"
+  "checkoutUrlNot": "cart|checkout|basket",
+  "cardConfirmText": "GO TO BAG"
 }
