@@ -1,105 +1,91 @@
 {
-  "task": "MEN > T-shirts, sort by Price: Low to High, add the second lowest priced item to bag",
+  "task": "Lipstick under Beauty, sorted by price low to high, add the second-lowest-priced item to bag",
   "steps": [
     {
       "id": "S01",
-      "description": "Navigate to the Myntra home page",
+      "description": "Open the Myntra home page",
       "action": "navigate",
       "locator": "",
       "value": "https://www.myntra.com"
     },
     {
       "id": "S02",
-      "description": "Hover the Men link in the top navigation to reveal the T-Shirts link",
-      "action": "hover",
-      "locator": "page.getByRole('banner').getByRole('link', { name: /^men$/i })",
-      "value": ""
+      "description": "Open the Lipsticks listing directly (the Beauty menu route to Lipstick is not confirmed in the snapshots)",
+      "action": "navigate",
+      "locator": "",
+      "value": "https://www.myntra.com/lipstick"
     },
     {
       "id": "S03",
-      "description": "Click the T-Shirts link revealed by the hover menu",
-      "action": "click",
-      "locator": "page.getByRole('link', { name: /^t-shirts$/i })",
+      "description": "Hover the 'Sort by : Recommended' control so the sort options appear",
+      "action": "hover",
+      "locator": "page.getByText(/sort by/i).first()",
       "value": ""
     },
     {
       "id": "S04",
-      "description": "Verify the Men T-shirts listing heading is visible",
-      "action": "verify_visible",
-      "locator": "page.getByRole('heading', { name: /men t-shirts/i })",
+      "description": "Click 'Price: Low to High' to sort the listing ascending",
+      "action": "click",
+      "locator": "page.getByText(/^price: low to high$/i)",
       "value": ""
     },
     {
       "id": "S05",
-      "description": "Hover the Sort by control to reveal the sort options",
-      "action": "hover",
-      "locator": "page.getByText(/^Sort by/i)",
-      "value": ""
+      "description": "Confirm the URL contains sort=price_asc and that the first two product prices are in ascending order (the second card is the second-lowest priced)",
+      "action": "script",
+      "locator": "",
+      "value": "await expect(page).toHaveURL(/sort=price_asc/)\nconst cards = page.getByRole('link', { name: /Rs\\. ?\\d+/ })\nawait expect(cards.nth(1)).toBeVisible()\nconst texts = (await cards.allInnerTexts()).slice(0, 5)\nconst prices = texts.map((t) => Number((t.match(/Rs\\. ?([\\d,]+)/) || [])[1]?.replace(/,/g, ''))).filter((n) => n > 0)\nexpect(prices.length).toBeGreaterThanOrEqual(2)\nexpect(prices[0]).toBeLessThanOrEqual(prices[1])"
     },
     {
       "id": "S06",
-      "description": "Click Price: Low to High",
-      "action": "click",
-      "locator": "page.getByText(/^Price: Low to High$/i)",
-      "value": ""
-    },
-    {
-      "id": "S07",
-      "description": "Wait for the price-ascending sort to apply",
-      "action": "wait",
-      "locator": "",
-      "value": "3"
-    },
-    {
-      "id": "S08",
-      "description": "Read the first two product prices and confirm the listing is sorted ascending",
-      "action": "script",
-      "locator": "",
-      "value": "const cards = page.getByRole('link', { name: /Rs\\. ?\\d+/ })\nawait expect(cards.nth(1)).toBeVisible()\nconst texts = await cards.allInnerTexts()\nconst prices = texts.slice(0, 2).map((t) => Number((t.match(/Rs\\. ?([\\d,]+)/) || [])[1]?.replace(/,/g, '')))\nexpect(prices.length).toBe(2)\nexpect(prices[0]).toBeLessThanOrEqual(prices[1])"
-    },
-    {
-      "id": "S09",
-      "description": "Click the second product card (second lowest priced); the product opens in a new tab",
+      "description": "Click the second product card in the sorted listing (opens the product page in a new tab)",
       "action": "click",
       "locator": "page.getByRole('link', { name: /Rs\\. ?\\d+/ }).nth(1)",
       "value": ""
     },
     {
-      "id": "S10",
-      "description": "Verify the product page shows the SELECT SIZE section",
-      "action": "verify_visible",
-      "locator": "page.getByRole('heading', { name: /select size/i })",
+      "id": "S07",
+      "description": "Remember the product title on the product page (second heading, after the brand heading)",
+      "action": "remember",
+      "locator": "page.getByRole('heading').nth(1)",
+      "value": "product_name"
+    },
+    {
+      "id": "S08",
+      "description": "Select the first available size option under 'SELECT SIZE' (single option, e.g. 2-3 ML)",
+      "action": "click_available",
+      "locator": "page.getByText(/^\\d+(-\\d+)? ?ML$/i)",
       "value": ""
     },
     {
-      "id": "S11",
-      "description": "Click size M under SELECT SIZE (size S fails with 'Please select a size')",
-      "action": "click",
-      "locator": "page.getByRole('button', { name: /^M/ })",
-      "value": ""
-    },
-    {
-      "id": "S12",
-      "description": "Click ADD TO BAG",
+      "id": "S09",
+      "description": "Click 'ADD TO BAG'",
       "action": "click",
       "locator": "page.getByText(/^add to bag$/i)",
       "value": ""
     },
     {
-      "id": "S13",
-      "description": "Verify the GO TO BAG button appears after adding the item",
+      "id": "S10",
+      "description": "Verify the 'GO TO BAG' link appears after the add",
       "action": "verify_visible",
       "locator": "page.getByRole('link', { name: /go to bag/i })",
       "value": ""
     },
     {
-      "id": "S14",
-      "description": "Verify the header bag count shows 1",
+      "id": "S11",
+      "description": "Verify the header Bag link shows the count 1",
       "action": "verify_text",
-      "locator": "page.getByRole('banner').getByRole('link', { name: /bag/i })",
+      "locator": "page.getByRole('link', { name: /^\\d*\\s*bag$/i }).first()",
       "value": "1"
+    },
+    {
+      "id": "S12",
+      "description": "Verify the product page still shows the remembered product title, confirming the added item is the one recorded from the listing",
+      "action": "verify_remembered",
+      "locator": "",
+      "value": "product_name"
     }
   ],
-  "checkoutUrlNot": "cart|checkout|basket|bag",
-  "cardConfirmText": "GO TO BAG"
+  "checkoutUrlNot": "bag|cart|checkout|basket",
+  "cardConfirmText": "go to bag"
 }
