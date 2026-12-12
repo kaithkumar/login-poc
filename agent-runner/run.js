@@ -335,7 +335,7 @@ async function main() {
     result = runTest();
   }
 
-  console.log(result.ok ? '\nPASSED: TC-001 signs in successfully.' : `\nFAILED. Last output:\n${result.output.slice(-1500)}`);
+  console.log(result.ok ? '\nPASSED: TC-001 works successfully.' : `\nFAILED. Last output:\n${result.output.slice(-1500)}`);
   process.exitCode = result.ok ? 0 : 1;
 }
 
